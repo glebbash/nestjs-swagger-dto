@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { input, make, Result } from '../../tests/helpers';
+import { generateSchemas, input, make, Result } from '../../tests/helpers';
 import { IsConstant } from '../nestjs-swagger-dto';
 
 describe('IsConstant', () => {
@@ -43,6 +43,23 @@ describe('IsConstant', () => {
           Result.err('constantField must be equal to 123'),
         );
       }
+    });
+  });
+
+  describe('boolean', () => {
+    class Test {
+      @IsConstant({ value: true })
+      constantField!: true;
+    }
+
+    it('generates correct schema', async () => {
+      expect(await generateSchemas([Test])).toStrictEqual({
+        Test: {
+          type: 'object',
+          properties: { constantField: { type: 'boolean', enum: [true] } },
+          required: ['constantField'],
+        },
+      });
     });
   });
 

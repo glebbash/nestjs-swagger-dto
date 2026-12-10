@@ -43,7 +43,7 @@
     ]
   },
   "peerDependencies": {
-    "@nestjs/swagger": ">= 5",
+    "@nestjs/swagger": ">= 7",
     "class-transformer": ">= 0.5",
     "class-validator": ">= 0.13"
   },

@@ -197,6 +197,28 @@ describe('IsEnum', () => {
       });
     });
 
+    it('registers the named enum and keeps the description when `force` is used', async () => {
+      class TestQuery {
+        @IsEnum({ enum: { AOrB }, isArray: { force: true }, description: 'a or b' })
+        enumField!: ('a' | 'b')[];
+      }
+
+      expect(await generateSchemas([TestQuery])).toStrictEqual({
+        AOrB: { enum: ['a', 'b'], type: 'string', description: 'a or b' },
+        TestQuery: {
+          type: 'object',
+          properties: {
+            enumField: {
+              type: 'array',
+              items: { $ref: '#/components/schemas/AOrB' },
+              description: 'a or b',
+            },
+          },
+          required: ['enumField'],
+        },
+      });
+    });
+
     it('accepts enum arrays', async () => {
       expect(await input(Test, { enumField: ['a', 'b'] })).toStrictEqual(
         Result.ok(make(Test, { enumField: ['a', 'b'] })),

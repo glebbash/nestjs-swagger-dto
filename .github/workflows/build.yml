@@ -32,6 +32,11 @@ jobs:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     needs: test
+    permissions:
+      id-token: write # npm trusted publishing
+      contents: write # tags, releases and the `gh-pages` branch
+      issues: write
+      pull-requests: write
     env:
       HUSKY: 0 # otherwise git hooks run when `semantic-release` pushes
     steps:
@@ -61,5 +66,4 @@ jobs:
       - name: Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npx semantic-release
