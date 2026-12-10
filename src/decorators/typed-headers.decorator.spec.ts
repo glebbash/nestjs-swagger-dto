@@ -1,6 +1,6 @@
-import { Controller, Get, INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
+import { Controller, Get, INestApplication, Module } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { IsString, TypedHeaders } from '../nestjs-swagger-dto';
 
@@ -30,48 +30,49 @@ export class TestController {
 
 describe('TypedHeaders decorator', () => {
   let app: INestApplication;
+  let url: string;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      controllers: [TestController],
-    }).compile();
+    @Module({ controllers: [TestController] })
+    class AppModule {}
 
-    app = moduleRef.createNestApplication();
-    await app.init();
+    app = await NestFactory.create(AppModule, { logger: false });
+    await app.listen(0, '127.0.0.1');
+    url = `${await app.getUrl()}/test`;
   });
 
+  afterAll(() => app.close());
+
   it('creates class with transformed properties', async () => {
-    await request(app.getHttpServer())
-      .get('/test')
-      .set({
+    const response = await fetch(url, {
+      headers: {
         'Country-Code': 'US',
         Timestamp: '2011-12-01T00:00:00.000Z',
-      })
-      .expect(200)
-      .expect('US'); // Country code
+      },
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('US'); // Country code
   });
 
   it('uses decorators to validate headers', async () => {
-    await request(app.getHttpServer())
-      .get('/test')
-      .set({
-        'Country-Code': 'USA',
-      })
-      .expect(400)
-      .expect({
-        statusCode: 400,
-        message: [
-          'countryCode must be shorter than or equal to 2 characters',
-          'timestamp must be a string',
-          'timestamp is not in a ISO8601 format.',
-        ],
-        error: 'Bad Request',
-      });
+    const response = await fetch(url, { headers: { 'Country-Code': 'USA' } });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toStrictEqual({
+      statusCode: 400,
+      message: [
+        'countryCode must be shorter than or equal to 2 characters',
+        'timestamp must be a string',
+        'timestamp is not in a ISO8601 format.',
+      ],
+      error: 'Bad Request',
+    });
   });
 
   it('fails when emitDecoratorMetadata is disabled', async () => {
     expect(() => {
-      jest.spyOn(Reflect, 'getOwnMetadata').mockReturnValue(undefined);
+      vi.spyOn(Reflect, 'getOwnMetadata').mockReturnValue(undefined);
 
       @Controller({ path: 'test', version: '1' })
       // eslint-disable-next-line @typescript-eslint/no-unused-vars

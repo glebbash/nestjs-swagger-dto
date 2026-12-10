@@ -1,6 +1,6 @@
-import { Result } from 'true-myth';
+import { describe, expect, it, test } from 'vitest';
 
-import { generateSchemas, input, make } from '../../tests/helpers';
+import { generateSchemas, input, make, Result } from '../../tests/helpers';
 import { IsString } from '../nestjs-swagger-dto';
 
 describe('IsString', () => {

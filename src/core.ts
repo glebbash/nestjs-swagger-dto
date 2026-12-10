@@ -49,20 +49,11 @@ const ForceArrayTransform = Transform(({ value }) => {
 export const noop = (): void => undefined;
 
 export const compose = <T, CustomOptions>(
-  apiPropertyOptions: ApiPropertyOptions,
-  {
-    isArray,
-    nullable,
-    example,
-    optional,
-    description,
-    deprecated,
-    default: def,
-    name,
-  }: PropertyOptions<T, CustomOptions>,
+  apiPropertyOptions: Partial<ApiPropertyOptions>,
+  opts: PropertyOptions<T, CustomOptions>,
   ...decorators: PropertyDecorator[]
 ): PropertyDecorator => {
-  const arrayProps = typeof isArray === 'object' ? isArray : {};
+  const arrayProps = typeof opts.isArray === 'object' ? opts.isArray : {};
   const length = arrayProps.length;
   const minLength = length ?? arrayProps.minLength;
   const maxLength = length ?? arrayProps.maxLength;
@@ -70,27 +61,29 @@ export const compose = <T, CustomOptions>(
 
   return applyDecorators(
     ...decorators,
-    Expose({ name }),
-    optional ? ValidateIf((_, v) => v !== undefined) : noop,
-    nullable ? ValidateIf((_, v) => v !== null) : noop,
-    !!isArray ? IsArray() : noop,
+    Expose({ name: opts.name }),
+    opts.optional ? ValidateIf((_, v) => v !== undefined) : noop,
+    opts.nullable ? ValidateIf((_, v) => v !== null) : noop,
+    !!opts.isArray ? IsArray() : noop,
     minLength ? ArrayMinSize(minLength) : noop,
     maxLength ? ArrayMaxSize(maxLength) : noop,
     forceArray ? ForceArrayTransform : noop,
-    def !== undefined ? Transform(({ value }) => (value === undefined ? def : value)) : noop,
+    opts.default !== undefined
+      ? Transform(({ value }) => (value === undefined ? opts.default : value))
+      : noop,
     ApiProperty({
       ...apiPropertyOptions,
       minItems: minLength,
       maxItems: maxLength,
-      ...(nullable && { nullable }),
-      isArray: !!isArray,
-      name,
-      description,
-      deprecated,
-      example,
-      default: def,
-      required: !optional,
-    }),
+      ...(opts.nullable && { nullable: opts.nullable }),
+      isArray: !!opts.isArray,
+      name: opts.name,
+      description: opts.description,
+      deprecated: opts.deprecated,
+      example: opts.example,
+      default: opts.default,
+      required: !opts.optional,
+    } as ApiPropertyOptions),
   );
 };
 

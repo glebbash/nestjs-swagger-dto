@@ -9,11 +9,7 @@ export const IsObject = <T extends Record<string, unknown>>({
   ...base
 }: PropertyOptions<
   T,
-  {
-    message?: string;
-    minProperties?: number;
-    maxProperties?: number;
-  }
+  { message?: string; minProperties?: number; maxProperties?: number }
 > = {}): PropertyDecorator =>
   compose(
     { type: 'object', minProperties, maxProperties },

@@ -1,7 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { Result } from 'true-myth';
+import { describe, expect, it } from 'vitest';
 
-import { generateSchemas, generateSpec, input, make } from '../../tests/helpers';
+import { generateSchemas, generateSpec, input, make, Result } from '../../tests/helpers';
 import { IsEnum } from '../nestjs-swagger-dto';
 
 describe('IsEnum', () => {
@@ -21,7 +21,7 @@ describe('IsEnum', () => {
           type: 'object',
           properties: {
             enumField: {
-              $ref: '#/components/schemas/OneOrTwo',
+              allOf: [{ $ref: '#/components/schemas/OneOrTwo' }],
             },
           },
           required: ['enumField'],
@@ -78,7 +78,7 @@ describe('IsEnum', () => {
           type: 'object',
           properties: {
             enumField: {
-              $ref: '#/components/schemas/Enum',
+              allOf: [{ $ref: '#/components/schemas/Enum' }],
             },
           },
           required: ['enumField'],
@@ -193,6 +193,7 @@ describe('IsEnum', () => {
           },
         ],
         responses: { '200': { description: '' } },
+        tags: ['App'],
       });
     });
 

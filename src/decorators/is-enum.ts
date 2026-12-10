@@ -22,7 +22,7 @@ export const IsEnum = <T extends number | string>({
   const { enumValues, enumName } = getEnumNameAndValues(enumOptions);
 
   let apiPropertyOptions: ApiPropertyOptions = {
-    type: typeof enumValues[0],
+    type: typeof enumValues[0] as 'string' | 'number',
     enum: enumValues,
     enumName,
   };

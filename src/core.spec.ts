@@ -1,7 +1,7 @@
 import { IsBoolean } from 'class-validator';
-import { Result } from 'true-myth';
+import { describe, expect, it } from 'vitest';
 
-import { generateSchemas, input, make, output } from '../tests/helpers';
+import { generateSchemas, input, make, output, Result } from '../tests/helpers';
 import { compose, PropertyOptions } from './core';
 
 describe('core options', () => {

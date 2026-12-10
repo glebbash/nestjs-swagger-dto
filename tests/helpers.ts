@@ -1,13 +1,14 @@
 import { INestApplication, Module, Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import type {
-  ReferenceObject,
-  SchemaObject,
-} from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
+import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { ClassConstructor, instanceToPlain, plainToClass } from 'class-transformer';
 import { validate, ValidationError } from 'class-validator';
-import { Result } from 'true-myth';
+
+export type Result<T, E> = { ok: T } | { err: E };
+export const Result = {
+  ok: <T>(ok: T) => ({ ok }),
+  err: <E>(err: E) => ({ err }),
+};
 
 export function make<C extends ClassConstructor<unknown>>(
   cls: C,
@@ -44,12 +45,9 @@ function getValidationError(error: ValidationError): string {
     : getValidationError((error.children as ValidationError[])[0]);
 }
 
-export async function generateSchemas(
-  models: Type[],
-): Promise<Record<string, SchemaObject | ReferenceObject>> {
+export async function generateSchemas(models: Type[]) {
   const spec = await generateSpec([], models);
 
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
   return spec.components!.schemas!;
 }
 
@@ -57,9 +55,12 @@ export async function generateSpec(controllers: Type[], extraModels: Type[] = []
   @Module({ controllers })
   class AppModule {}
 
-  return SwaggerModule.createDocument(
+  const spec = SwaggerModule.createDocument(
     await NestFactory.create<INestApplication>(AppModule, { logger: false }),
     new DocumentBuilder().build(),
     { extraModels },
   );
+
+  // drop `undefined` properties `@nestjs/swagger` leaves behind
+  return JSON.parse(JSON.stringify(spec)) as OpenAPIObject;
 }

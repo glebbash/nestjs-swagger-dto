@@ -12,8 +12,7 @@ export type TypedHeadersOptions = {
 
 export const TypedHeaders =
   (options?: TypedHeadersOptions) =>
-  // eslint-disable-next-line @typescript-eslint/ban-types
-  (target: Object, propertyKey: string | symbol, parameterIndex: number) => {
+  (target: object, propertyKey: string | symbol, parameterIndex: number) => {
     const types: Type[] | undefined = Reflect.getOwnMetadata(
       'design:paramtypes',
       target,

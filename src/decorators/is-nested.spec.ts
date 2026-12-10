@@ -1,6 +1,6 @@
-import { Result } from 'true-myth';
+import { describe, expect, it } from 'vitest';
 
-import { input, make, output } from '../../tests/helpers';
+import { generateSchemas, input, make, output, Result } from '../../tests/helpers';
 import { IsNested, IsNumber } from '../nestjs-swagger-dto';
 
 describe('IsNested', () => {
@@ -40,6 +40,68 @@ describe('IsNested', () => {
           Result.err('nested property nestedField must be an object'),
         );
       }
+    });
+  });
+
+  describe('nullable', () => {
+    class Nested {
+      @IsNumber()
+      numberField!: number;
+    }
+
+    class Test {
+      @IsNested({ type: Nested, nullable: true })
+      nestedField!: Nested | null;
+    }
+
+    class Tree {
+      @IsNested({ type: Tree, nullable: true })
+      parent!: Tree | null;
+    }
+
+    it('generates a schema that allows null', async () => {
+      expect(await generateSchemas([Test])).toStrictEqual({
+        Nested: {
+          type: 'object',
+          properties: { numberField: { type: 'number' } },
+          required: ['numberField'],
+        },
+        Test: {
+          type: 'object',
+          properties: {
+            nestedField: {
+              anyOf: [
+                { $ref: '#/components/schemas/Nested' },
+                { type: 'object', nullable: true, enum: [null] },
+              ],
+            },
+          },
+          required: ['nestedField'],
+        },
+      });
+    });
+
+    it('works with self-referencing classes', async () => {
+      expect(await generateSchemas([Tree])).toStrictEqual({
+        Tree: {
+          type: 'object',
+          properties: {
+            parent: {
+              anyOf: [
+                { $ref: '#/components/schemas/Tree' },
+                { type: 'object', nullable: true, enum: [null] },
+              ],
+            },
+          },
+          required: ['parent'],
+        },
+      });
+    });
+
+    it('accepts null', async () => {
+      expect(await input(Test, { nestedField: null })).toStrictEqual(
+        Result.ok(make(Test, { nestedField: null })),
+      );
     });
   });
 
