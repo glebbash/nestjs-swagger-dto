@@ -31,9 +31,9 @@ export type ArrayPropertyOptions<T> = {
         length?: number;
         /**
          * Wheter to put singular value into an array of it's own.
-         * Useful if the decorated class is the query DTO.
+         * Only for `@Query`, `@Param` and `@TypedHeaders` input DTOs, any other use is undefined behavior.
          *
-         * *NOTE*: This doesn't create an empty array if the value is not present.
+         * *NOTE*: This does not create an empty array if the value is not present.
          */
         force?: boolean;
       };

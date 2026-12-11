@@ -1,6 +1,6 @@
-import { describe, expect, it, test } from 'vitest';
+import { describe, it, test } from 'vitest';
 
-import { generateSchemas, input, make, Result } from '../../tests/helpers';
+import * as xpect from '../../tests/helpers';
 import { IsString } from '../nestjs-swagger-dto';
 
 describe('IsString', () => {
@@ -11,7 +11,7 @@ describe('IsString', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -25,29 +25,21 @@ describe('IsString', () => {
     });
 
     it('accepts strings', async () => {
-      expect(await input(Test, { stringField: 'abc' })).toStrictEqual(
-        Result.ok(make(Test, { stringField: 'abc' })),
-      );
-      expect(await input(Test, { stringField: '' })).toStrictEqual(
-        Result.ok(make(Test, { stringField: '' })),
-      );
+      await xpect.inputAccepts(Test, [{ stringField: 'abc' }, { stringField: '' }]);
     });
 
     it('rejects everything else', async () => {
-      const testValues: unknown[] = [
-        { stringField: true },
-        { stringField: 1 },
-        { stringField: [] },
-        { stringField: {} },
-        { stringField: null },
-        {},
-      ];
-
-      for (const testValue of testValues) {
-        expect(await input(Test, testValue)).toStrictEqual(
-          Result.err('stringField must be a string'),
-        );
-      }
+      await xpect.inputRejects(Test, {
+        error: 'stringField must be a string',
+        values: [
+          { stringField: true },
+          { stringField: 1 },
+          { stringField: [] },
+          { stringField: {} },
+          { stringField: null },
+          {},
+        ],
+      });
     });
   });
 
@@ -58,7 +50,7 @@ describe('IsString', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -74,18 +66,19 @@ describe('IsString', () => {
     });
 
     it('checks minLength and maxLength', async () => {
-      expect(await input(Test, { stringField: 'aaaaa' })).toStrictEqual(
-        Result.ok(make(Test, { stringField: 'aaaaa' })),
-      );
-      expect(await input(Test, { stringField: 'a' })).toStrictEqual(
-        Result.err('stringField must be longer than or equal to 5 characters'),
-      );
-      expect(await input(Test, { stringField: 'a'.repeat(11) })).toStrictEqual(
-        Result.err('stringField must be shorter than or equal to 10 characters'),
-      );
-      expect(await input(Test, { stringField: false })).toStrictEqual(
-        Result.err('stringField must be a string'),
-      );
+      await xpect.inputAccepts(Test, [{ stringField: 'aaaaa' }]);
+      await xpect.inputRejects(Test, {
+        error: 'stringField must be longer than or equal to 5 characters',
+        values: [{ stringField: 'a' }],
+      });
+      await xpect.inputRejects(Test, {
+        error: 'stringField must be shorter than or equal to 10 characters',
+        values: [{ stringField: 'a'.repeat(11) }],
+      });
+      await xpect.inputRejects(Test, {
+        error: 'stringField must be a string',
+        values: [{ stringField: false }],
+      });
     });
 
     it('allows empty strings if canBeEmpty is set to true', async () => {
@@ -94,8 +87,7 @@ describe('IsString', () => {
         stringField!: string;
       }
 
-      const res = await input(TestCanBeEmpty, { stringField: '' });
-      expect(res).toStrictEqual(Result.ok(make(TestCanBeEmpty, { stringField: '' })));
+      await xpect.inputAccepts(TestCanBeEmpty, [{ stringField: '' }]);
     });
 
     it('does not allows empty strings if canBeEmpty is set to false', async () => {
@@ -104,8 +96,37 @@ describe('IsString', () => {
         stringField!: string;
       }
 
-      const res = await input(TestCanNotBeEmpty, { stringField: '' });
-      expect(res).toStrictEqual(Result.err('stringField should not be empty'));
+      await xpect.inputRejects(TestCanNotBeEmpty, {
+        error: 'stringField should not be empty',
+        values: [{ stringField: '' }],
+      });
+    });
+  });
+
+  describe('canBeEmpty: false', () => {
+    class Test {
+      @IsString({ canBeEmpty: false })
+      stringField!: string;
+
+      @IsString({ canBeEmpty: false, minLength: 5 })
+      longStringField!: string;
+
+      @IsString({ canBeEmpty: false, isArray: true })
+      arrayField!: string[];
+    }
+
+    it('generates correct schema', async () => {
+      await xpect.generatesSchema(Test, {
+        Test: {
+          type: 'object',
+          properties: {
+            stringField: { type: 'string', minLength: 1 },
+            longStringField: { type: 'string', minLength: 5 },
+            arrayField: { type: 'array', items: { type: 'string', minLength: 1 } },
+          },
+          required: ['stringField', 'longStringField', 'arrayField'],
+        },
+      });
     });
   });
 
@@ -116,7 +137,7 @@ describe('IsString', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -131,15 +152,15 @@ describe('IsString', () => {
     });
 
     it('accepts strings with specified pattern and rejects other ones', async () => {
-      expect(await input(Test, { stringField: 'aaaaa' })).toStrictEqual(
-        Result.ok(make(Test, { stringField: 'aaaaa' })),
-      );
-      expect(await input(Test, { stringField: 'aaab' })).toStrictEqual(
-        Result.err('stringField must match /^a+$/ regular expression'),
-      );
-      expect(await input(Test, { stringField: false })).toStrictEqual(
-        Result.err('stringField must be a string'),
-      );
+      await xpect.inputAccepts(Test, [{ stringField: 'aaaaa' }]);
+      await xpect.inputRejects(Test, {
+        error: 'stringField must match /^a+$/ regular expression',
+        values: [{ stringField: 'aaab' }],
+      });
+      await xpect.inputRejects(Test, {
+        error: 'stringField must be a string',
+        values: [{ stringField: false }],
+      });
     });
 
     it('returns custom message if pattern fails to match', async () => {
@@ -150,9 +171,10 @@ describe('IsString', () => {
         stringField!: string;
       }
 
-      expect(await input(TestCustomMessage, { stringField: 'aaab' })).toStrictEqual(
-        Result.err('stringField must only contain "a" letters'),
-      );
+      await xpect.inputRejects(TestCustomMessage, {
+        error: 'stringField must only contain "a" letters',
+        values: [{ stringField: 'aaab' }],
+      });
     });
   });
 
@@ -163,7 +185,7 @@ describe('IsString', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -178,15 +200,15 @@ describe('IsString', () => {
     });
 
     it('accepts email strings and rejects other ones', async () => {
-      expect(await input(Test, { stringField: 'abc@abc.abc' })).toStrictEqual(
-        Result.ok(make(Test, { stringField: 'abc@abc.abc' })),
-      );
-      expect(await input(Test, { stringField: 'aaab' })).toStrictEqual(
-        Result.err('stringField must be an email'),
-      );
-      expect(await input(Test, { stringField: false })).toStrictEqual(
-        Result.err('stringField must be a string'),
-      );
+      await xpect.inputAccepts(Test, [{ stringField: 'abc@abc.abc' }]);
+      await xpect.inputRejects(Test, {
+        error: 'stringField must be an email',
+        values: [{ stringField: 'aaab' }],
+      });
+      await xpect.inputRejects(Test, {
+        error: 'stringField must be a string',
+        values: [{ stringField: false }],
+      });
     });
   });
 
@@ -197,7 +219,7 @@ describe('IsString', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -214,21 +236,14 @@ describe('IsString', () => {
     });
 
     it('accepts string arrays', async () => {
-      expect(await input(Test, { stringField: ['a', 'b', 'c'] })).toStrictEqual(
-        Result.ok(make(Test, { stringField: ['a', 'b', 'c'] })),
-      );
-      expect(await input(Test, { stringField: [] })).toStrictEqual(
-        Result.ok(make(Test, { stringField: [] })),
-      );
+      await xpect.inputAccepts(Test, [{ stringField: ['a', 'b', 'c'] }, { stringField: [] }]);
     });
 
     it('rejects everything else', async () => {
-      expect(await input(Test, { stringField: true })).toStrictEqual(
-        Result.err('each value in stringField must be a string'),
-      );
-      expect(await input(Test, { stringField: [1, 2, 3] })).toStrictEqual(
-        Result.err('each value in stringField must be a string'),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'each value in stringField must be a string',
+        values: [{ stringField: true }, { stringField: [1, 2, 3] }],
+      });
     });
   });
 
@@ -239,7 +254,7 @@ describe('IsString', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -255,35 +270,26 @@ describe('IsString', () => {
     });
 
     it('accepts string arrays', async () => {
-      expect(await input(Test, { stringField: ['a', 'b', 'c'] })).toStrictEqual(
-        Result.ok(make(Test, { stringField: ['a', 'b', 'c'] })),
-      );
-      expect(await input(Test, { stringField: [] })).toStrictEqual(
-        Result.ok(make(Test, { stringField: [] })),
-      );
+      await xpect.inputAccepts(Test, [{ stringField: ['a', 'b', 'c'] }, { stringField: [] }]);
     });
 
     it('accepts singular strings and transforms them into arrays', async () => {
-      expect(await input(Test, { stringField: 'a' })).toStrictEqual(
-        Result.ok(make(Test, { stringField: ['a'] })),
-      );
+      await xpect.inputTransforms(Test, xpect.fromQuery('stringField=a'), { stringField: ['a'] });
 
-      expect(await input(Test, { stringField: 'bcde' })).toStrictEqual(
-        Result.ok(make(Test, { stringField: ['bcde'] })),
-      );
+      await xpect.inputTransforms(Test, xpect.fromQuery('stringField=bcde'), {
+        stringField: ['bcde'],
+      });
     });
 
     it('works with optionals', async () => {
-      expect(await input(Test, {})).toStrictEqual(Result.ok(make(Test, {})));
+      await xpect.inputAccepts(Test, [{}]);
     });
 
     it('rejects everything else', async () => {
-      expect(await input(Test, { stringField: true })).toStrictEqual(
-        Result.err('each value in stringField must be a string'),
-      );
-      expect(await input(Test, { stringField: [1, 2, 3] })).toStrictEqual(
-        Result.err('each value in stringField must be a string'),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'each value in stringField must be a string',
+        values: [{ stringField: true }, { stringField: [1, 2, 3] }],
+      });
     });
   });
 
@@ -295,7 +301,7 @@ describe('IsString', () => {
       }
 
       it('generates correct schema', async () => {
-        expect(await generateSchemas([Test])).toStrictEqual({
+        await xpect.generatesSchema(Test, {
           Test: {
             type: 'object',
             properties: {
@@ -310,21 +316,25 @@ describe('IsString', () => {
       });
 
       it('accepts date as YYYY-MM-DD', async () => {
-        expect(await input(Test, { stringField: '2020-01-01' })).toStrictEqual(
-          Result.ok(make(Test, { stringField: '2020-01-01' })),
-        );
+        await xpect.inputAccepts(Test, [
+          { stringField: '2020-01-01' },
+          { stringField: '2020-02-29' },
+        ]);
       });
 
       test.each([
         ['2020-01-01_not_a_date'],
         ['2020-01-01 01:01:01'],
         ['2020-01-01T01:01:01.000Z'],
+        ['2020-02-30'],
+        ['2021-02-29'],
         [''],
         ['not_a_date'],
       ])('rejects %s', async (value) => {
-        expect(await input(Test, { stringField: value })).toStrictEqual(
-          Result.err('stringField is not formatted as `yyyy-mm-dd` or not a valid Date'),
-        );
+        await xpect.inputRejects(Test, {
+          error: 'stringField is not formatted as `yyyy-mm-dd` or not a valid Date',
+          values: [{ stringField: value }],
+        });
       });
     });
 
@@ -335,7 +345,7 @@ describe('IsString', () => {
       }
 
       it('generates correct schema', async () => {
-        expect(await generateSchemas([Test])).toStrictEqual({
+        await xpect.generatesSchema(Test, {
           Test: {
             type: 'object',
             properties: {
@@ -349,20 +359,22 @@ describe('IsString', () => {
         });
       });
 
+      it('accepts RFC 3339 strings', async () => {
+        await xpect.inputAccepts(Test, [
+          { stringField: '2020-01-01T00:00:00Z' },
+          { stringField: '2020-01-01 00:00:00Z' },
+          { stringField: '2020-01-01T00:00:00.000Z' },
+          { stringField: '2020-01-01T00:00:00+00:00' },
+        ]);
+      });
+
       test.each([
         ['2020'],
         ['2020-01-01'],
         ['2020-01-01 00:00'],
         ['2020-01-01 00:00:00'],
-        ['2020-01-01T00:00:00.000Z'],
-        ['2020-01-01T00:00:00+00:00'],
-      ])('accepts %s', async (value) => {
-        expect(await input(Test, { stringField: value })).toStrictEqual(
-          Result.ok(make(Test, { stringField: value })),
-        );
-      });
-
-      test.each([
+        ['2020-01-01T00:00:00'],
+        ['2020-02-30T00:00:00Z'],
         ['2020-01-01 100'],
         ['2020-01-01 00'],
         ['-1'],
@@ -372,9 +384,10 @@ describe('IsString', () => {
         [''],
         ['not_a_date'],
       ])('rejects %s', async (value) => {
-        expect(await input(Test, { stringField: value })).toStrictEqual(
-          Result.err('stringField is not in a ISO8601 format.'),
-        );
+        await xpect.inputRejects(Test, {
+          error: 'stringField is not in RFC 3339 format.',
+          values: [{ stringField: value }],
+        });
       });
     });
   });
@@ -391,9 +404,7 @@ describe('IsString', () => {
         stringField!: string;
       }
 
-      expect(await input(Test, { stringField: 'any' })).toStrictEqual(
-        Result.ok(make(Test, { stringField: 'any' })),
-      );
+      await xpect.inputAccepts(Test, [{ stringField: 'any' }]);
     });
 
     it('returns message, if validator returns false', async () => {
@@ -407,9 +418,11 @@ describe('IsString', () => {
         stringField!: string;
       }
 
-      expect(await input(Test, { stringField: 'any' })).toStrictEqual(
-        Result.err('test error message'),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'test error message',
+        values: [{ stringField: 'any' }],
+        schemaAcceptsValidatorRejects: true,
+      });
     });
 
     it('returns custom message, if validator returns false', async () => {
@@ -423,9 +436,11 @@ describe('IsString', () => {
         stringField!: string;
       }
 
-      expect(await input(Test, { stringField: 'any' })).toStrictEqual(
-        Result.err('stringField is invalid'),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'stringField is invalid',
+        values: [{ stringField: 'any' }],
+        schemaAcceptsValidatorRejects: true,
+      });
     });
 
     it('works with arrays', async () => {
@@ -440,9 +455,10 @@ describe('IsString', () => {
         stringField!: string[];
       }
 
-      expect(await input(Test, { stringField: 'any' })).toStrictEqual(
-        Result.err('each value in stringField is invalid'),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'each value in stringField is invalid',
+        values: [{ stringField: 'any' }],
+      });
     });
   });
 });

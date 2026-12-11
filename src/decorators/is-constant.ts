@@ -6,4 +6,8 @@ export const IsConstant = <T>({
   value,
   ...base
 }: PropertyOptions<T, { value: T }>): PropertyDecorator =>
-  compose({ enum: [value] }, base, Equals(value, { each: !!base.isArray }));
+  compose(
+    { enum: base.nullable && !base.isArray ? [value, null] : [value] },
+    base,
+    Equals(value, { each: !!base.isArray }),
+  );

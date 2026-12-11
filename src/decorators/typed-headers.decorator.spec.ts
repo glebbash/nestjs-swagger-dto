@@ -2,7 +2,7 @@ import { Controller, Get, INestApplication, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { IsString, TypedHeaders } from '../nestjs-swagger-dto';
+import { IsBoolean, IsNumber, IsString, TypedHeaders } from '../nestjs-swagger-dto';
 
 export class TestHeaders {
   @IsString({
@@ -20,11 +20,24 @@ export class TestHeaders {
   timestamp!: string;
 }
 
+export class TestStringifiedHeaders {
+  @IsNumber({ name: 'api-version', stringified: true })
+  apiVersion!: number;
+
+  @IsBoolean({ name: 'dry-run', stringified: true })
+  dryRun!: boolean;
+}
+
 @Controller({ path: 'test', version: '1' })
 export class TestController {
   @Get()
   async test(@TypedHeaders() headers: TestHeaders): Promise<string> {
     return headers.countryCode;
+  }
+
+  @Get('stringified')
+  async stringified(@TypedHeaders() { apiVersion, dryRun }: TestStringifiedHeaders) {
+    return { apiVersion, dryRun };
   }
 }
 
@@ -64,7 +77,32 @@ describe('TypedHeaders decorator', () => {
       message: [
         'countryCode must be shorter than or equal to 2 characters',
         'timestamp must be a string',
-        'timestamp is not in a ISO8601 format.',
+        'timestamp is not in RFC 3339 format.',
+      ],
+      error: 'Bad Request',
+    });
+  });
+
+  it('converts stringified headers', async () => {
+    const response = await fetch(`${url}/stringified`, {
+      headers: { 'Api-Version': '2', 'Dry-Run': 'false' },
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ apiVersion: 2, dryRun: false });
+  });
+
+  it('rejects stringified headers that can not be converted', async () => {
+    const response = await fetch(`${url}/stringified`, {
+      headers: { 'Api-Version': 'two', 'Dry-Run': 'no' },
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toStrictEqual({
+      statusCode: 400,
+      message: [
+        'apiVersion must be a number conforming to the specified constraints',
+        'dryRun must be a boolean value',
       ],
       error: 'Bad Request',
     });

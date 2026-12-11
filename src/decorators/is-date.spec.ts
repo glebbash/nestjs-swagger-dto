@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, it } from 'vitest';
 
-import { generateSchemas, input, make, output, Result } from '../../tests/helpers';
+import * as xpect from '../../tests/helpers';
 import { IsDate } from '../nestjs-swagger-dto';
 
 describe('IsDate', () => {
@@ -11,7 +11,7 @@ describe('IsDate', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -26,30 +26,29 @@ describe('IsDate', () => {
     });
 
     it('transforms to plain', async () => {
-      const dto = make(Test, { date: new Date('2011-12-30') });
-      expect(output(dto)).toStrictEqual({ date: '2011-12-30' });
+      await xpect.outputs(Test, { date: new Date('2011-12-30') }, { date: '2011-12-30' });
     });
 
     it('accepts date', async () => {
-      expect(await input(Test, { date: '2011-12-30' })).toStrictEqual(
-        Result.ok(make(Test, { date: new Date('2011-12-30') })),
-      );
+      await xpect.inputTransforms(Test, { date: '2011-12-30' }, { date: new Date('2011-12-30') });
+    });
+
+    it('accepts leap day', async () => {
+      await xpect.inputTransforms(Test, { date: '2020-02-29' }, { date: new Date('2020-02-29') });
     });
 
     it('rejects invalid date', async () => {
-      expect(await input(Test, { date: '2011-13-13' })).toStrictEqual(
-        Result.err('date is not a valid Date'),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'date is not a valid Date',
+        values: [{ date: '2011-13-13' }, { date: '2020-02-30' }, { date: '2021-02-29' }],
+      });
 
-      expect(await input(Test, { date: 'not a date' })).toStrictEqual(
-        Result.err('date is not formatted as `yyyy-mm-dd`'),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'date is not formatted as `yyyy-mm-dd`',
+        values: [{ date: 'not a date' }, { date: '2011/12/02' }],
+      });
 
-      expect(await input(Test, { date: '2011/12/02' })).toStrictEqual(
-        Result.err('date is not formatted as `yyyy-mm-dd`'),
-      );
-
-      expect(await input(Test, {})).toStrictEqual(Result.err('date does not exist'));
+      await xpect.inputRejects(Test, { error: 'date does not exist', values: [{}] });
     });
 
     it('works with optional fields', async () => {
@@ -58,10 +57,9 @@ describe('IsDate', () => {
         date?: Date;
       }
 
-      const dto = make(TestOptional, {});
-      expect(output(dto)).toStrictEqual({});
+      await xpect.outputs(TestOptional, {}, {});
 
-      expect(await input(TestOptional, {})).toStrictEqual(Result.ok(make(TestOptional, {})));
+      await xpect.inputAccepts(TestOptional, [{}]);
     });
 
     it('works with nullable fields', async () => {
@@ -70,12 +68,9 @@ describe('IsDate', () => {
         date!: Date | null;
       }
 
-      const dto = make(TestNullable, { date: null });
-      expect(output(dto)).toStrictEqual({ date: null });
+      await xpect.outputs(TestNullable, { date: null }, { date: null });
 
-      expect(await input(TestNullable, { date: null })).toStrictEqual(
-        Result.ok(make(TestNullable, { date: null })),
-      );
+      await xpect.inputAccepts(TestNullable, [{ date: null }]);
     });
 
     describe('with default value', () => {
@@ -93,7 +88,7 @@ describe('IsDate', () => {
       }
 
       it('generates correct schema', async () => {
-        expect(await generateSchemas([TestDefault])).toStrictEqual({
+        await xpect.generatesSchema(TestDefault, {
           TestDefault: {
             type: 'object',
             properties: {
@@ -109,12 +104,9 @@ describe('IsDate', () => {
       });
 
       it('transforms to and from plain', async () => {
-        const dto = make(TestDefault, {});
-        expect(output(dto)).toStrictEqual({ date: DEFAULT_DATE_STR });
+        await xpect.outputs(TestDefault, {}, { date: DEFAULT_DATE_STR });
 
-        expect(await input(TestDefault, {})).toStrictEqual(
-          Result.ok(make(TestDefault, { date: new Date(DEFAULT_DATE_STR) })),
-        );
+        await xpect.inputTransforms(TestDefault, {}, { date: new Date(DEFAULT_DATE_STR) });
       });
     });
   });
@@ -126,7 +118,7 @@ describe('IsDate', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -141,30 +133,35 @@ describe('IsDate', () => {
     });
 
     it('transforms to plain', async () => {
-      const dto = make(Test, { date: new Date('2017-06-01T18:43:26.000Z') });
-      expect(output(dto)).toStrictEqual({ date: '2017-06-01T18:43:26.000Z' });
+      await xpect.outputs(
+        Test,
+        { date: new Date('2017-06-01T18:43:26.000Z') },
+        { date: '2017-06-01T18:43:26.000Z' },
+      );
     });
 
     it('accepts date-time', async () => {
-      expect(await input(Test, { date: '2017-06-01T18:43:26.000Z' })).toStrictEqual(
-        Result.ok(make(Test, { date: new Date('2017-06-01T18:43:26.000Z') })),
+      await xpect.inputTransforms(
+        Test,
+        { date: '2017-06-01T18:43:26.000Z' },
+        { date: new Date('2017-06-01T18:43:26.000Z') },
       );
     });
 
     it('rejects invalid date-time', async () => {
-      expect(await input(Test, { date: '2011-13-13' })).toStrictEqual(
-        Result.err('date is not ISO8601 format'),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'date is not in RFC 3339 format',
+        values: [
+          { date: '2020-01-01' },
+          { date: '2020-01-01T00:00:00' },
+          { date: '2020-02-30T00:00:00Z' },
+          { date: '2011-13-13' },
+          { date: 'not a date' },
+          { date: '2011/12/02' },
+        ],
+      });
 
-      expect(await input(Test, { date: 'not a date' })).toStrictEqual(
-        Result.err('date is not ISO8601 format'),
-      );
-
-      expect(await input(Test, { date: '2011/12/02' })).toStrictEqual(
-        Result.err('date is not ISO8601 format'),
-      );
-
-      expect(await input(Test, {})).toStrictEqual(Result.err('date does not exist'));
+      await xpect.inputRejects(Test, { error: 'date does not exist', values: [{}] });
     });
 
     it('works with optional fields', async () => {
@@ -173,10 +170,9 @@ describe('IsDate', () => {
         date?: Date;
       }
 
-      const dto = make(TestOptional, {});
-      expect(output(dto)).toStrictEqual({});
+      await xpect.outputs(TestOptional, {}, {});
 
-      expect(await input(TestOptional, {})).toStrictEqual(Result.ok(make(TestOptional, {})));
+      await xpect.inputAccepts(TestOptional, [{}]);
     });
 
     it('works with nullable fields', async () => {
@@ -185,12 +181,9 @@ describe('IsDate', () => {
         date!: Date | null;
       }
 
-      const dto = make(TestNullable, { date: null });
-      expect(output(dto)).toStrictEqual({ date: null });
+      await xpect.outputs(TestNullable, { date: null }, { date: null });
 
-      expect(await input(TestNullable, { date: null })).toStrictEqual(
-        Result.ok(make(TestNullable, { date: null })),
-      );
+      await xpect.inputAccepts(TestNullable, [{ date: null }]);
     });
 
     describe('with default value', () => {
@@ -207,7 +200,7 @@ describe('IsDate', () => {
       }
 
       it('generates correct schema', async () => {
-        expect(await generateSchemas([TestDefault])).toStrictEqual({
+        await xpect.generatesSchema(TestDefault, {
           TestDefault: {
             type: 'object',
             properties: {
@@ -223,12 +216,9 @@ describe('IsDate', () => {
       });
 
       it('transforms to and from plain', async () => {
-        const dto = make(TestDefault, {});
-        expect(output(dto)).toStrictEqual({ date: DEFAULT_DATE.toISOString() });
+        await xpect.outputs(TestDefault, {}, { date: DEFAULT_DATE.toISOString() });
 
-        expect(await input(TestDefault, {})).toStrictEqual(
-          Result.ok(make(TestDefault, { date: DEFAULT_DATE })),
-        );
+        await xpect.inputTransforms(TestDefault, {}, { date: DEFAULT_DATE });
       });
     });
   });

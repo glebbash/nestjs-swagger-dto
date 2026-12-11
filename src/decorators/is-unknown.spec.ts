@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, it } from 'vitest';
 
-import { generateSchemas, input, make, output, Result } from '../../tests/helpers';
+import * as xpect from '../../tests/helpers';
 import { IsUnknown } from '../nestjs-swagger-dto';
 
 describe('IsUnknown', () => {
@@ -11,7 +11,7 @@ describe('IsUnknown', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -19,7 +19,6 @@ describe('IsUnknown', () => {
               oneOf: [
                 { type: 'string' },
                 { type: 'number' },
-                { type: 'integer' },
                 { type: 'boolean' },
                 { type: 'array' },
                 { type: 'object' },
@@ -32,35 +31,24 @@ describe('IsUnknown', () => {
     });
 
     it('transforms to plain', async () => {
-      const dto = make(Test, { unknownField: true });
-      expect(output(dto)).toStrictEqual({ unknownField: true });
+      await xpect.outputs(Test, { unknownField: true }, { unknownField: true });
     });
 
     it('accepts anything except null and undefined', async () => {
-      expect(await input(Test, { unknownField: false })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: false })),
-      );
-      expect(await input(Test, { unknownField: 123 })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: 123 })),
-      );
-      expect(await input(Test, { unknownField: 'abc' })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: 'abc' })),
-      );
-      expect(await input(Test, { unknownField: [] })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: [] })),
-      );
-      expect(await input(Test, { unknownField: {} })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: {} })),
-      );
+      await xpect.inputAccepts(Test, [
+        { unknownField: false },
+        { unknownField: 123 },
+        { unknownField: 'abc' },
+        { unknownField: [] },
+        { unknownField: {} },
+      ]);
     });
 
     it('rejects null and undefined', async () => {
-      expect(await input(Test, { unknownField: null })).toStrictEqual(
-        Result.err('unknownField should not be null or undefined'),
-      );
-      expect(await input(Test, {})).toStrictEqual(
-        Result.err('unknownField should not be null or undefined'),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'unknownField should not be null or undefined',
+        values: [{ unknownField: null }, {}],
+      });
     });
   });
 
@@ -71,19 +59,12 @@ describe('IsUnknown', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
             unknownField: {
-              oneOf: [
-                { type: 'string', nullable: true },
-                { type: 'number', nullable: true },
-                { type: 'integer', nullable: true },
-                { type: 'boolean', nullable: true },
-                { type: 'array', nullable: true },
-                { type: 'object', nullable: true },
-              ],
+              anyOf: [{}],
             },
           },
           required: ['unknownField'],
@@ -92,35 +73,25 @@ describe('IsUnknown', () => {
     });
 
     it('transforms to plain', async () => {
-      const dto = make(Test, { unknownField: true });
-      expect(output(dto)).toStrictEqual({ unknownField: true });
+      await xpect.outputs(Test, { unknownField: true }, { unknownField: true });
     });
 
     it('accepts anything except undefined', async () => {
-      expect(await input(Test, { unknownField: false })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: false })),
-      );
-      expect(await input(Test, { unknownField: 123 })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: 123 })),
-      );
-      expect(await input(Test, { unknownField: 'abc' })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: 'abc' })),
-      );
-      expect(await input(Test, { unknownField: [] })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: [] })),
-      );
-      expect(await input(Test, { unknownField: {} })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: {} })),
-      );
-      expect(await input(Test, { unknownField: null })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: null })),
-      );
+      await xpect.inputAccepts(Test, [
+        { unknownField: false },
+        { unknownField: 123 },
+        { unknownField: 'abc' },
+        { unknownField: [] },
+        { unknownField: {} },
+        { unknownField: null },
+      ]);
     });
 
     it('rejects undefined', async () => {
-      expect(await input(Test, {})).toStrictEqual(
-        Result.err('unknownField should not be null or undefined'),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'unknownField should not be null or undefined',
+        values: [{}],
+      });
     });
   });
 
@@ -131,19 +102,12 @@ describe('IsUnknown', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
             unknownField: {
-              oneOf: [
-                { type: 'string', nullable: true },
-                { type: 'number', nullable: true },
-                { type: 'integer', nullable: true },
-                { type: 'boolean', nullable: true },
-                { type: 'array', nullable: true },
-                { type: 'object', nullable: true },
-              ],
+              anyOf: [{}],
             },
           },
         },
@@ -151,32 +115,19 @@ describe('IsUnknown', () => {
     });
 
     it('transforms to plain', async () => {
-      const dto = make(Test, { unknownField: true });
-      expect(output(dto)).toStrictEqual({ unknownField: true });
+      await xpect.outputs(Test, { unknownField: true }, { unknownField: true });
     });
 
     it('accepts anything', async () => {
-      expect(await input(Test, { unknownField: false })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: false })),
-      );
-      expect(await input(Test, { unknownField: 123 })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: 123 })),
-      );
-      expect(await input(Test, { unknownField: 'abc' })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: 'abc' })),
-      );
-      expect(await input(Test, { unknownField: [] })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: [] })),
-      );
-      expect(await input(Test, { unknownField: {} })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: {} })),
-      );
-      expect(await input(Test, { unknownField: null })).toStrictEqual(
-        Result.ok(make(Test, { unknownField: null })),
-      );
-      expect(await input(Test, { unknownField: undefined })).toStrictEqual(
-        Result.ok(make(Test, {})),
-      );
+      await xpect.inputAccepts(Test, [
+        { unknownField: false },
+        { unknownField: 123 },
+        { unknownField: 'abc' },
+        { unknownField: [] },
+        { unknownField: {} },
+        { unknownField: null },
+      ]);
+      await xpect.inputTransforms(Test, { unknownField: undefined }, {});
     });
   });
 });

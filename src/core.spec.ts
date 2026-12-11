@@ -1,7 +1,7 @@
 import { IsBoolean } from 'class-validator';
 import { describe, expect, it } from 'vitest';
 
-import { generateSchemas, input, make, output, Result } from '../tests/helpers';
+import * as xpect from '../tests/helpers';
 import { compose, PropertyOptions } from './core';
 
 describe('core options', () => {
@@ -23,7 +23,7 @@ describe('core options', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -37,8 +37,7 @@ describe('core options', () => {
     });
 
     it('transforms to plain', async () => {
-      const dto = make(Test, { booleanField: true });
-      expect(output(dto)).toStrictEqual({ booleanField: true });
+      await xpect.outputs(Test, { booleanField: true }, { booleanField: true });
     });
 
     it('applies property decorator correctly', async () => {
@@ -58,7 +57,7 @@ describe('core options', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -81,7 +80,7 @@ describe('core options', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -94,36 +93,26 @@ describe('core options', () => {
     });
 
     it('transforms to plain', async () => {
-      const dto = make(Test, {});
-      expect(output(dto)).toStrictEqual({});
+      await xpect.outputs(Test, {}, {});
     });
 
     it('accepts value and undefined', async () => {
-      expect(await input(Test, { booleanField: true })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: true })),
-      );
-      expect(await input(Test, { booleanField: false })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: false })),
-      );
-      expect(await input(Test, {})).toStrictEqual(Result.ok(make(Test, {})));
+      await xpect.inputAccepts(Test, [{ booleanField: true }, { booleanField: false }, {}]);
     });
 
     it('rejects everything else', async () => {
-      const testValues: unknown[] = [
-        { booleanField: 'true' },
-        { booleanField: 'false' },
-        { booleanField: 'abc' },
-        { booleanField: 0 },
-        { booleanField: [] },
-        { booleanField: {} },
-        { booleanField: null },
-      ];
-
-      for (const testValue of testValues) {
-        expect(await input(Test, testValue)).toStrictEqual(
-          Result.err('booleanField must be a boolean value'),
-        );
-      }
+      await xpect.inputRejects(Test, {
+        error: 'booleanField must be a boolean value',
+        values: [
+          { booleanField: 'true' },
+          { booleanField: 'false' },
+          { booleanField: 'abc' },
+          { booleanField: 0 },
+          { booleanField: [] },
+          { booleanField: {} },
+          { booleanField: null },
+        ],
+      });
     });
   });
 
@@ -134,7 +123,7 @@ describe('core options', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -148,18 +137,12 @@ describe('core options', () => {
     });
 
     it('transforms to plain', async () => {
-      const dto = make(Test, {});
-      expect(output(dto)).toStrictEqual({ booleanField: false });
+      await xpect.outputs(Test, {}, { booleanField: false });
     });
 
     it('returns specified defaults if value is undefined', async () => {
-      expect(await input(Test, { booleanField: true })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: true })),
-      );
-      expect(await input(Test, { booleanField: false })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: false })),
-      );
-      expect(await input(Test, {})).toStrictEqual(Result.ok(make(Test, { booleanField: false })));
+      await xpect.inputAccepts(Test, [{ booleanField: true }, { booleanField: false }]);
+      await xpect.inputTransforms(Test, {}, { booleanField: false });
     });
   });
 
@@ -170,7 +153,7 @@ describe('core options', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -185,38 +168,30 @@ describe('core options', () => {
     });
 
     it('transforms to plain', async () => {
-      const dto = make(Test, { booleanField: null });
-      expect(output(dto)).toStrictEqual({ booleanField: null });
+      await xpect.outputs(Test, { booleanField: null }, { booleanField: null });
     });
 
     it('accepts value and null', async () => {
-      expect(await input(Test, { booleanField: true })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: true })),
-      );
-      expect(await input(Test, { booleanField: false })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: false })),
-      );
-      expect(await input(Test, { booleanField: null })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: null })),
-      );
+      await xpect.inputAccepts(Test, [
+        { booleanField: true },
+        { booleanField: false },
+        { booleanField: null },
+      ]);
     });
 
     it('rejects everything else', async () => {
-      const testValues: unknown[] = [
-        { booleanField: 'true' },
-        { booleanField: 'false' },
-        { booleanField: 'abc' },
-        { booleanField: 0 },
-        { booleanField: [] },
-        { booleanField: {} },
-        {},
-      ];
-
-      for (const testValue of testValues) {
-        expect(await input(Test, testValue)).toStrictEqual(
-          Result.err('booleanField must be a boolean value'),
-        );
-      }
+      await xpect.inputRejects(Test, {
+        error: 'booleanField must be a boolean value',
+        values: [
+          { booleanField: 'true' },
+          { booleanField: 'false' },
+          { booleanField: 'abc' },
+          { booleanField: 0 },
+          { booleanField: [] },
+          { booleanField: {} },
+          {},
+        ],
+      });
     });
   });
 
@@ -227,7 +202,7 @@ describe('core options', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -241,41 +216,32 @@ describe('core options', () => {
     });
 
     it('transforms to plain', async () => {
-      const dto = make(Test, { booleanField: null });
-      expect(output(dto)).toStrictEqual({ booleanField: null });
+      await xpect.outputs(Test, { booleanField: null }, { booleanField: null });
 
-      const dto2 = make(Test, {});
-      expect(output(dto2)).toStrictEqual({});
+      await xpect.outputs(Test, {}, {});
     });
 
     it('accepts value, null and undefined', async () => {
-      expect(await input(Test, { booleanField: true })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: true })),
-      );
-      expect(await input(Test, { booleanField: false })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: false })),
-      );
-      expect(await input(Test, { booleanField: null })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: null })),
-      );
-      expect(await input(Test, {})).toStrictEqual(Result.ok(make(Test, {})));
+      await xpect.inputAccepts(Test, [
+        { booleanField: true },
+        { booleanField: false },
+        { booleanField: null },
+        {},
+      ]);
     });
 
     it('rejects everything else', async () => {
-      const testValues: unknown[] = [
-        { booleanField: 'true' },
-        { booleanField: 'false' },
-        { booleanField: 'abc' },
-        { booleanField: 0 },
-        { booleanField: [] },
-        { booleanField: {} },
-      ];
-
-      for (const testValue of testValues) {
-        expect(await input(Test, testValue)).toStrictEqual(
-          Result.err('booleanField must be a boolean value'),
-        );
-      }
+      await xpect.inputRejects(Test, {
+        error: 'booleanField must be a boolean value',
+        values: [
+          { booleanField: 'true' },
+          { booleanField: 'false' },
+          { booleanField: 'abc' },
+          { booleanField: 0 },
+          { booleanField: [] },
+          { booleanField: {} },
+        ],
+      });
     });
   });
 
@@ -286,7 +252,7 @@ describe('core options', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -303,26 +269,22 @@ describe('core options', () => {
     });
 
     it('transforms to plain', async () => {
-      const dto = make(Test, { booleanField: [true, false] });
-      expect(output(dto)).toStrictEqual({ booleanField: [true, false] });
+      await xpect.outputs(Test, { booleanField: [true, false] }, { booleanField: [true, false] });
     });
 
     it('accepts value arrays', async () => {
-      expect(await input(Test, { booleanField: [true, false] })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: [true, false] })),
-      );
-      expect(await input(Test, { booleanField: [] })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: [] })),
-      );
+      await xpect.inputAccepts(Test, [{ booleanField: [true, false] }, { booleanField: [] }]);
     });
 
     it('rejects everything else', async () => {
-      expect(await input(Test, { booleanField: true })).toStrictEqual(
-        Result.err('booleanField must be an array'),
-      );
-      expect(await input(Test, { booleanField: [1, 2, 3] })).toStrictEqual(
-        Result.err('each value in booleanField must be a boolean value'),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'booleanField must be an array',
+        values: [{ booleanField: true }],
+      });
+      await xpect.inputRejects(Test, {
+        error: 'each value in booleanField must be a boolean value',
+        values: [{ booleanField: [1, 2, 3] }],
+      });
     });
   });
 });

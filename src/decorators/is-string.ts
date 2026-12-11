@@ -2,6 +2,7 @@ import {
   IsEmail,
   isISO8601,
   IsNotEmpty,
+  isRFC3339,
   IsString as IsStringCV,
   Length,
   Matches,
@@ -32,6 +33,11 @@ export const IsString = ({
     canBeEmpty?: boolean;
     maxLength?: number;
     minLength?: number;
+    /**
+     * The string must match `regex`.
+     *
+     * Don't use regex flags such as `/i`: the schema can't express them and will be wrong.
+     */
     pattern?: { regex: RegExp; message?: ValidationOptions['message'] };
     isEmail?: true;
     isDate?: { format: 'date' | 'date-time' };
@@ -41,7 +47,7 @@ export const IsString = ({
   compose(
     {
       type: 'string',
-      minLength,
+      minLength: canBeEmpty === false ? Math.max(minLength ?? 0, 1) : minLength,
       maxLength,
       ...(isEmail && { format: 'email' }),
       ...(isDate && { format: isDate.format }),
@@ -62,7 +68,7 @@ export const IsString = ({
                 validator: (value) =>
                   typeof value === 'string' &&
                   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-                  !isNaN(new Date(value).getDate()),
+                  isISO8601(value, { strict: true }),
                 message: ({ property }) =>
                   `${property} is not formatted as \`yyyy-mm-dd\` or not a valid Date`,
               }
@@ -70,8 +76,9 @@ export const IsString = ({
                 validator: (value) =>
                   typeof value === 'string' &&
                   isISO8601(value, { strict: true }) &&
+                  isRFC3339(value) &&
                   !isNaN(new Date(value).getDate()),
-                message: ({ property }) => `${property} is not in a ISO8601 format.`,
+                message: ({ property }) => `${property} is not in RFC 3339 format.`,
               },
           { each: !!base.isArray },
         )

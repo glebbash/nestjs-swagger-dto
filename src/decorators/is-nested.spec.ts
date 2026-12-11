@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, it } from 'vitest';
 
-import { generateSchemas, input, make, output, Result } from '../../tests/helpers';
+import * as xpect from '../../tests/helpers';
 import { IsNested, IsNumber } from '../nestjs-swagger-dto';
 
 describe('IsNested', () => {
@@ -16,30 +16,30 @@ describe('IsNested', () => {
     }
 
     it('accepts nested object fields', async () => {
-      expect(await input(Test, { nestedField: { numberField: 1 } })).toStrictEqual(
-        Result.ok(make(Test, { nestedField: make(Nested, { numberField: 1 }) })),
+      await xpect.inputTransforms(
+        Test,
+        { nestedField: { numberField: 1 } },
+        { nestedField: xpect.make(Nested, { numberField: 1 }) },
       );
     });
 
     it('rejects everything else', async () => {
-      expect(await input(Test, { nestedField: { numberField: 'abc' } })).toStrictEqual(
-        Result.err('numberField must be a number conforming to the specified constraints'),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'numberField must be a number conforming to the specified constraints',
+        values: [{ nestedField: { numberField: 'abc' } }],
+      });
 
-      const testValues: unknown[] = [
-        { nestedField: 'abc' },
-        { nestedField: false },
-        { nestedField: [] },
-        { nestedField: 0 },
-        { nestedField: null },
-        {},
-      ];
-
-      for (const testValue of testValues) {
-        expect(await input(Test, testValue)).toStrictEqual(
-          Result.err('nested property nestedField must be an object'),
-        );
-      }
+      await xpect.inputRejects(Test, {
+        error: 'nested property nestedField must be an object',
+        values: [
+          { nestedField: 'abc' },
+          { nestedField: false },
+          { nestedField: [] },
+          { nestedField: 0 },
+          { nestedField: null },
+          {},
+        ],
+      });
     });
   });
 
@@ -60,7 +60,7 @@ describe('IsNested', () => {
     }
 
     it('generates a schema that allows null', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Nested: {
           type: 'object',
           properties: { numberField: { type: 'number' } },
@@ -82,7 +82,7 @@ describe('IsNested', () => {
     });
 
     it('works with self-referencing classes', async () => {
-      expect(await generateSchemas([Tree])).toStrictEqual({
+      await xpect.generatesSchema(Tree, {
         Tree: {
           type: 'object',
           properties: {
@@ -99,9 +99,7 @@ describe('IsNested', () => {
     });
 
     it('accepts null', async () => {
-      expect(await input(Test, { nestedField: null })).toStrictEqual(
-        Result.ok(make(Test, { nestedField: null })),
-      );
+      await xpect.inputAccepts(Test, [{ nestedField: null }]);
     });
   });
 
@@ -117,54 +115,55 @@ describe('IsNested', () => {
     }
 
     it('transforms nested object arrays', async () => {
-      expect(
-        output(
-          make(Test, {
-            nestedField: [
-              make(Nested, { numberField: 1 }),
-              make(Nested, { numberField: 2 }),
-              make(Nested, { numberField: 3 }),
-            ],
-          }),
-        ),
-      ).toStrictEqual({
-        nestedField: [{ numberField: 1 }, { numberField: 2 }, { numberField: 3 }],
-      });
+      await xpect.outputs(
+        Test,
+        {
+          nestedField: [
+            xpect.make(Nested, { numberField: 1 }),
+            xpect.make(Nested, { numberField: 2 }),
+            xpect.make(Nested, { numberField: 3 }),
+          ],
+        },
+        {
+          nestedField: [{ numberField: 1 }, { numberField: 2 }, { numberField: 3 }],
+        },
+      );
     });
 
     it('accepts nested object arrays', async () => {
-      expect(
-        await input(Test, {
+      await xpect.inputTransforms(
+        Test,
+        {
           nestedField: [{ numberField: 1 }, { numberField: 2 }, { numberField: 3 }],
-        }),
-      ).toStrictEqual(
-        Result.ok(
-          make(Test, {
-            nestedField: [
-              make(Nested, { numberField: 1 }),
-              make(Nested, { numberField: 2 }),
-              make(Nested, { numberField: 3 }),
-            ],
-          }),
-        ),
+        },
+        {
+          nestedField: [
+            xpect.make(Nested, { numberField: 1 }),
+            xpect.make(Nested, { numberField: 2 }),
+            xpect.make(Nested, { numberField: 3 }),
+          ],
+        },
       );
-      expect(await input(Test, { nestedField: [] })).toStrictEqual(
-        Result.ok(make(Test, { nestedField: [] })),
-      );
+      await xpect.inputAccepts(Test, [{ nestedField: [] }]);
     });
 
     it('rejects everything else', async () => {
-      expect(
-        await input(Test, {
-          nestedField: [{ a: 1 }, { b: 2 }, { c: 3 }],
-        }),
-      ).toStrictEqual(Result.err('property a should not exist'));
-      expect(await input(Test, { nestedField: true })).toStrictEqual(
-        Result.err('nestedField must be an array'),
-      );
-      expect(await input(Test, { nestedField: ['a', 'b', 'c'] })).toStrictEqual(
-        Result.err('nested property nestedField must only contain objects'),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'property a should not exist',
+        values: [
+          {
+            nestedField: [{ a: 1 }, { b: 2 }, { c: 3 }],
+          },
+        ],
+      });
+      await xpect.inputRejects(Test, {
+        error: 'nestedField must be an array',
+        values: [{ nestedField: true }],
+      });
+      await xpect.inputRejects(Test, {
+        error: 'nested property nestedField must only contain objects',
+        values: [{ nestedField: [[]] }, { nestedField: ['a', 'b', 'c'] }],
+      });
     });
   });
 });

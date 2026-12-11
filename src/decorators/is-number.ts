@@ -6,7 +6,11 @@ import { compose, noop, PropertyOptions } from '../core';
 export type IsNumberProps = {
   min?: number;
   max?: number;
-  /** Will convert number strings into numbers. Useful for `@Query` DTOs */
+  /**
+   * Will convert number strings into numbers.
+   *
+   * Only for `@Query`, `@Param` and `@TypedHeaders` input DTOs, any other use is undefined behavior.
+   */
   stringified?: true;
 } & (
   | {

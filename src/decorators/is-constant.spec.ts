@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, it } from 'vitest';
 
-import { generateSchemas, input, make, Result } from '../../tests/helpers';
+import * as xpect from '../../tests/helpers';
 import { IsConstant } from '../nestjs-swagger-dto';
 
 describe('IsConstant', () => {
@@ -11,9 +11,7 @@ describe('IsConstant', () => {
     }
 
     it('accepts specified constant', async () => {
-      expect(await input(Test, { constantField: 123 })).toStrictEqual(
-        Result.ok(make(Test, { constantField: 123 })),
-      );
+      await xpect.inputAccepts(Test, [{ constantField: 123 }]);
     });
 
     it('accepts specified constant', async () => {
@@ -22,27 +20,25 @@ describe('IsConstant', () => {
         constantField!: [1, 2, 3];
       }
 
-      expect(await input(Test, { constantField: [1, 2, 3] })).toStrictEqual(
-        Result.err('constantField must be equal to 1, 2, 3'),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'constantField must be equal to 1, 2, 3',
+        values: [{ constantField: [1, 2, 3] }],
+      });
     });
 
     it('rejects everything else', async () => {
-      const testValues: unknown[] = [
-        { constantField: 'true' },
-        { constantField: 'false' },
-        { constantField: 124 },
-        { constantField: [] },
-        { constantField: {} },
-        { constantField: null },
-        {},
-      ];
-
-      for (const testValue of testValues) {
-        expect(await input(Test, testValue)).toStrictEqual(
-          Result.err('constantField must be equal to 123'),
-        );
-      }
+      await xpect.inputRejects(Test, {
+        error: 'constantField must be equal to 123',
+        values: [
+          { constantField: 'true' },
+          { constantField: 'false' },
+          { constantField: 124 },
+          { constantField: [] },
+          { constantField: {} },
+          { constantField: null },
+          {},
+        ],
+      });
     });
   });
 
@@ -53,12 +49,42 @@ describe('IsConstant', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: { constantField: { type: 'boolean', enum: [true] } },
           required: ['constantField'],
         },
+      });
+    });
+  });
+
+  describe('nullable', () => {
+    class Test {
+      @IsConstant({ value: 'abc', nullable: true })
+      constantField!: 'abc' | null;
+    }
+
+    it('generates a schema that allows null', async () => {
+      await xpect.generatesSchema(Test, {
+        Test: {
+          type: 'object',
+          properties: {
+            constantField: { type: 'string', enum: ['abc', null], nullable: true },
+          },
+          required: ['constantField'],
+        },
+      });
+    });
+
+    it('accepts specified constant and null', async () => {
+      await xpect.inputAccepts(Test, [{ constantField: 'abc' }, { constantField: null }]);
+    });
+
+    it('rejects everything else', async () => {
+      await xpect.inputRejects(Test, {
+        error: 'constantField must be equal to abc',
+        values: [{ constantField: 'abcd' }, { constantField: [] }, {}],
       });
     });
   });
@@ -70,27 +96,23 @@ describe('IsConstant', () => {
     }
 
     it('accepts specified constant array', async () => {
-      expect(await input(Test, { constantField: [1, 1, 1] })).toStrictEqual(
-        Result.ok(make(Test, { constantField: [1, 1, 1] })),
-      );
+      await xpect.inputAccepts(Test, [{ constantField: [1, 1, 1] }]);
     });
 
     it('rejects everything else', async () => {
-      expect(await input(Test, { constantField: [1] })).toStrictEqual(
-        Result.err('constantField must contain at least 3 elements'),
-      );
-      expect(await input(Test, { constantField: ['1'] })).toStrictEqual(
-        Result.err('each value in constantField must be equal to 1'),
-      );
-      expect(await input(Test, { constantField: ['1', '1', '1'] })).toStrictEqual(
-        Result.err('each value in constantField must be equal to 1'),
-      );
-      expect(await input(Test, { constantField: [1, 2, 3] })).toStrictEqual(
-        Result.err('each value in constantField must be equal to 1'),
-      );
-      expect(await input(Test, { constantField: [2, 2, 2] })).toStrictEqual(
-        Result.err('each value in constantField must be equal to 1'),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'constantField must contain at least 3 elements',
+        values: [{ constantField: [1] }],
+      });
+      await xpect.inputRejects(Test, {
+        error: 'each value in constantField must be equal to 1',
+        values: [
+          { constantField: ['1'] },
+          { constantField: ['1', '1', '1'] },
+          { constantField: [1, 2, 3] },
+          { constantField: [2, 2, 2] },
+        ],
+      });
     });
   });
 });

@@ -1,6 +1,12 @@
 import { ApiExtraModels, ApiPropertyOptions, getSchemaPath } from '@nestjs/swagger';
 import { ClassConstructor, Type } from 'class-transformer';
-import { IsObject, ValidateIf, ValidateNested, ValidationArguments } from 'class-validator';
+import {
+  IsObject,
+  ValidateBy,
+  ValidateIf,
+  ValidateNested,
+  ValidationArguments,
+} from 'class-validator';
 
 import { compose, PropertyOptions } from '../core';
 
@@ -18,12 +24,16 @@ export const IsNested = <T>({
     }),
   ];
 
-  if (!base.isArray) {
+  if (base.isArray) {
+    // `ValidateNested` on its own accepts arrays inside of arrays
     decorators.push(
-      IsObject({
-        message: getNestedFieldMessage(false),
-      }),
+      ValidateBy(
+        { name: 'isNotArray', validator: { validate: (v) => !Array.isArray(v) } },
+        { each: true, message: getNestedFieldMessage(true) },
+      ),
     );
+  } else {
+    decorators.push(IsObject({ message: getNestedFieldMessage(false) }));
   }
 
   // `nullable` and `$ref` does not work together by the OpenAPI 3.0 spec

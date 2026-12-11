@@ -1,5 +1,5 @@
 import { Transform, TransformationType, TransformFnParams } from 'class-transformer';
-import { IsDate as IsDateCV, isDateString } from 'class-validator';
+import { IsDate as IsDateCV, isDateString, isRFC3339 } from 'class-validator';
 
 import { compose, PropertyOptions } from '../core';
 
@@ -33,12 +33,11 @@ function transformDate({ key, value, type }: TransformFnParams) {
     return new Error(`${key} is not formatted as \`yyyy-mm-dd\``);
   }
 
-  const date = new Date(value);
-  if (isNaN(date.getTime())) {
+  if (!isDateString(value, { strict: true })) {
     return new Error(`${key} is not a valid Date`);
   }
 
-  return date;
+  return new Date(value);
 }
 
 function transformDateTime({ key, value, type }: TransformFnParams) {
@@ -50,8 +49,9 @@ function transformDateTime({ key, value, type }: TransformFnParams) {
     return dateTimeToString(value);
   }
 
-  if (!isDateString(value, { strict: true })) {
-    return new Error(`${key} is not ISO8601 format`);
+  // `isRFC3339` alone accepts dates like `2020-02-30`
+  if (!isDateString(value, { strict: true }) || !isRFC3339(value)) {
+    return new Error(`${key} is not in RFC 3339 format`);
   }
 
   return new Date(value);

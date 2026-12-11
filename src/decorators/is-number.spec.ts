@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, it } from 'vitest';
 
-import { generateSchemas, input, make, output, Result } from '../../tests/helpers';
+import * as xpect from '../../tests/helpers';
 import { IsNumber } from '../nestjs-swagger-dto';
 
 describe('IsNumber', () => {
@@ -11,30 +11,22 @@ describe('IsNumber', () => {
     }
 
     it('accepts numbers', async () => {
-      expect(await input(Test, { numberField: 1 })).toStrictEqual(
-        Result.ok(make(Test, { numberField: 1 })),
-      );
-      expect(await input(Test, { numberField: 1.1 })).toStrictEqual(
-        Result.ok(make(Test, { numberField: 1.1 })),
-      );
+      await xpect.inputAccepts(Test, [{ numberField: 1 }, { numberField: 1.1 }]);
     });
 
     it('rejects everything else', async () => {
-      const testValues: unknown[] = [
-        { numberField: 'true' },
-        { numberField: 'false' },
-        { numberField: '10' },
-        { numberField: [] },
-        { numberField: {} },
-        { numberField: null },
-        {},
-      ];
-
-      for (const testValue of testValues) {
-        expect(await input(Test, testValue)).toStrictEqual(
-          Result.err('numberField must be a number conforming to the specified constraints'),
-        );
-      }
+      await xpect.inputRejects(Test, {
+        error: 'numberField must be a number conforming to the specified constraints',
+        values: [
+          { numberField: 'true' },
+          { numberField: 'false' },
+          { numberField: '10' },
+          { numberField: [] },
+          { numberField: {} },
+          { numberField: null },
+          {},
+        ],
+      });
     });
   });
 
@@ -45,15 +37,15 @@ describe('IsNumber', () => {
         numberField!: number;
       }
 
-      expect(await input(Test, { numberField: 10 })).toStrictEqual(
-        Result.ok(make(Test, { numberField: 10 })),
-      );
-      expect(await input(Test, { numberField: 1 })).toStrictEqual(
-        Result.err('numberField must not be less than 5'),
-      );
-      expect(await input(Test, { numberField: false })).toStrictEqual(
-        Result.err('numberField must be a number conforming to the specified constraints'),
-      );
+      await xpect.inputAccepts(Test, [{ numberField: 10 }]);
+      await xpect.inputRejects(Test, {
+        error: 'numberField must not be less than 5',
+        values: [{ numberField: 1 }],
+      });
+      await xpect.inputRejects(Test, {
+        error: 'numberField must be a number conforming to the specified constraints',
+        values: [{ numberField: false }],
+      });
     });
 
     it('checks maximum', async () => {
@@ -62,15 +54,15 @@ describe('IsNumber', () => {
         numberField!: number;
       }
 
-      expect(await input(Test, { numberField: 5 })).toStrictEqual(
-        Result.ok(make(Test, { numberField: 5 })),
-      );
-      expect(await input(Test, { numberField: 11 })).toStrictEqual(
-        Result.err('numberField must not be greater than 10'),
-      );
-      expect(await input(Test, { numberField: false })).toStrictEqual(
-        Result.err('numberField must be a number conforming to the specified constraints'),
-      );
+      await xpect.inputAccepts(Test, [{ numberField: 5 }]);
+      await xpect.inputRejects(Test, {
+        error: 'numberField must not be greater than 10',
+        values: [{ numberField: 11 }],
+      });
+      await xpect.inputRejects(Test, {
+        error: 'numberField must be a number conforming to the specified constraints',
+        values: [{ numberField: false }],
+      });
     });
 
     it('checks minimum and maximum', async () => {
@@ -79,18 +71,19 @@ describe('IsNumber', () => {
         numberField!: number;
       }
 
-      expect(await input(Test, { numberField: 5 })).toStrictEqual(
-        Result.ok(make(Test, { numberField: 5 })),
-      );
-      expect(await input(Test, { numberField: 1 })).toStrictEqual(
-        Result.err('numberField must not be less than 5'),
-      );
-      expect(await input(Test, { numberField: 11 })).toStrictEqual(
-        Result.err('numberField must not be greater than 10'),
-      );
-      expect(await input(Test, { numberField: false })).toStrictEqual(
-        Result.err('numberField must be a number conforming to the specified constraints'),
-      );
+      await xpect.inputAccepts(Test, [{ numberField: 5 }]);
+      await xpect.inputRejects(Test, {
+        error: 'numberField must not be less than 5',
+        values: [{ numberField: 1 }],
+      });
+      await xpect.inputRejects(Test, {
+        error: 'numberField must not be greater than 10',
+        values: [{ numberField: 11 }],
+      });
+      await xpect.inputRejects(Test, {
+        error: 'numberField must be a number conforming to the specified constraints',
+        values: [{ numberField: false }],
+      });
     });
   });
 
@@ -101,37 +94,27 @@ describe('IsNumber', () => {
     }
 
     it('accepts number strings and numbers', async () => {
-      expect(await input(Test, { numberField: '10' })).toStrictEqual(
-        Result.ok(make(Test, { numberField: 10 })),
-      );
-      expect(await input(Test, { numberField: '-10.5' })).toStrictEqual(
-        Result.ok(make(Test, { numberField: -10.5 })),
-      );
-      expect(await input(Test, { numberField: 10 })).toStrictEqual(
-        Result.ok(make(Test, { numberField: 10 })),
-      );
-      expect(await input(Test, { numberField: -10.5 })).toStrictEqual(
-        Result.ok(make(Test, { numberField: -10.5 })),
-      );
+      await xpect.inputTransforms(Test, xpect.fromQuery('numberField=10'), { numberField: 10 });
+      await xpect.inputTransforms(Test, xpect.fromQuery('numberField=-10.5'), {
+        numberField: -10.5,
+      });
+      await xpect.inputAccepts(Test, [{ numberField: 10 }, { numberField: -10.5 }]);
     });
 
     it('rejects everything else', async () => {
-      const testValues: unknown[] = [
-        { numberField: 'true' },
-        { numberField: 'false' },
-        { numberField: '1 ' },
-        { numberField: ' 1' },
-        { numberField: [] },
-        { numberField: {} },
-        { numberField: null },
-        {},
-      ];
-
-      for (const testValue of testValues) {
-        expect(await input(Test, testValue)).toStrictEqual(
-          Result.err('numberField must be a number conforming to the specified constraints'),
-        );
-      }
+      await xpect.inputRejects(Test, {
+        error: 'numberField must be a number conforming to the specified constraints',
+        values: [
+          { numberField: 'true' },
+          { numberField: 'false' },
+          { numberField: '1 ' },
+          { numberField: ' 1' },
+          { numberField: [] },
+          { numberField: {} },
+          { numberField: null },
+          {},
+        ],
+      });
     });
   });
 
@@ -142,7 +125,7 @@ describe('IsNumber', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -157,32 +140,31 @@ describe('IsNumber', () => {
     });
 
     it('transforms to plain without converting floats to ints', async () => {
-      const dto = make(Test, { integerField: 10.5 });
-      expect(output(dto)).toStrictEqual({ integerField: 10.5 });
-    });
-
-    it('accepts integers', async () => {
-      expect(await input(Test, { integerField: 10 })).toStrictEqual(
-        Result.ok(make(Test, { integerField: 10 })),
+      await xpect.outputs(
+        Test,
+        { integerField: 10.5 },
+        { integerField: 10.5 },
+        { schemaRejectsOutput: true },
       );
     });
 
-    it('rejects everything else', async () => {
-      const testValues: unknown[] = [
-        { integerField: 10.5 },
-        { integerField: 'true' },
-        { integerField: 'false' },
-        { integerField: [] },
-        { integerField: {} },
-        { integerField: null },
-        {},
-      ];
+    it('accepts integers', async () => {
+      await xpect.inputAccepts(Test, [{ integerField: 10 }]);
+    });
 
-      for (const testValue of testValues) {
-        expect(await input(Test, testValue)).toStrictEqual(
-          Result.err('integerField must be a number conforming to the specified constraints'),
-        );
-      }
+    it('rejects everything else', async () => {
+      await xpect.inputRejects(Test, {
+        error: 'integerField must be a number conforming to the specified constraints',
+        values: [
+          { integerField: 10.5 },
+          { integerField: 'true' },
+          { integerField: 'false' },
+          { integerField: [] },
+          { integerField: {} },
+          { integerField: null },
+          {},
+        ],
+      });
     });
   });
 
@@ -193,10 +175,8 @@ describe('IsNumber', () => {
     }
 
     it('returns specified defaults and parses stringified fields', async () => {
-      expect(await input(Test, { numberField: '1' })).toStrictEqual(
-        Result.ok(make(Test, { numberField: 1 })),
-      );
-      expect(await input(Test, {})).toStrictEqual(Result.ok(make(Test, { numberField: 25 })));
+      await xpect.inputTransforms(Test, xpect.fromQuery('numberField=1'), { numberField: 1 });
+      await xpect.inputTransforms(Test, {}, { numberField: 25 });
     });
   });
 
@@ -207,14 +187,10 @@ describe('IsNumber', () => {
     }
 
     it('returns specified defaults and parses stringified fields', async () => {
-      expect(await input(Test, { numberField: '2' })).toStrictEqual(
-        Result.ok(make(Test, { numberField: 2 })),
-      );
+      await xpect.inputTransforms(Test, xpect.fromQuery('numberField=2'), { numberField: 2 });
     });
     it('returns specified defaults and parses stringified fields', async () => {
-      expect(await input(Test, { numberField: 2 })).toStrictEqual(
-        Result.ok(make(Test, { numberField: 2 })),
-      );
+      await xpect.inputAccepts(Test, [{ numberField: 2 }]);
     });
   });
 
@@ -225,25 +201,14 @@ describe('IsNumber', () => {
     }
 
     it('accepts number arrays', async () => {
-      expect(await input(Test, { numberField: [1, 2, 3] })).toStrictEqual(
-        Result.ok(make(Test, { numberField: [1, 2, 3] })),
-      );
-      expect(await input(Test, { numberField: [] })).toStrictEqual(
-        Result.ok(make(Test, { numberField: [] })),
-      );
+      await xpect.inputAccepts(Test, [{ numberField: [1, 2, 3] }, { numberField: [] }]);
     });
 
     it('rejects everything else', async () => {
-      expect(await input(Test, { numberField: true })).toStrictEqual(
-        Result.err(
-          'each value in numberField must be a number conforming to the specified constraints',
-        ),
-      );
-      expect(await input(Test, { numberField: ['a', 'b', 'c'] })).toStrictEqual(
-        Result.err(
-          'each value in numberField must be a number conforming to the specified constraints',
-        ),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'each value in numberField must be a number conforming to the specified constraints',
+        values: [{ numberField: true }, { numberField: ['a', 'b', 'c'] }],
+      });
     });
   });
 });

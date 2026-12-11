@@ -10,16 +10,18 @@ export const IsUnknown = ({
   default?: unknown;
 } = {}): PropertyDecorator =>
   compose(
-    {
-      oneOf: [
-        { type: 'string', ...(nullable && { nullable }) },
-        { type: 'number', ...(nullable && { nullable }) },
-        { type: 'integer', ...(nullable && { nullable }) },
-        { type: 'boolean', ...(nullable && { nullable }) },
-        { type: 'array', ...(nullable && { nullable }) },
-        { type: 'object', ...(nullable && { nullable }) },
-      ],
-    },
+    nullable
+      ? { anyOf: [{}] } // accepts anything
+      : {
+          // all but null
+          oneOf: [
+            { type: 'string' },
+            { type: 'number' },
+            { type: 'boolean' },
+            { type: 'array' },
+            { type: 'object' },
+          ],
+        },
     base,
     ...(nullable ? [ValidateIf((_, v) => v !== null)] : []),
     IsDefined(),

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, it } from 'vitest';
 
-import { input, make, output, Result } from '../../tests/helpers';
+import * as xpect from '../../tests/helpers';
 import { IsObject } from '../nestjs-swagger-dto';
 
 describe('IsObject', () => {
@@ -11,35 +11,27 @@ describe('IsObject', () => {
     }
 
     it('accepts objects', async () => {
-      expect(await input(Test, { objectField: { a: 1 } })).toStrictEqual(
-        Result.ok(make(Test, { objectField: { a: 1 } })),
-      );
-      expect(await input(Test, { objectField: {} })).toStrictEqual(
-        Result.ok(make(Test, { objectField: {} })),
-      );
+      await xpect.inputAccepts(Test, [{ objectField: { a: 1 } }, { objectField: {} }]);
     });
 
     it('transforms objects', async () => {
-      expect(output(make(Test, { objectField: { a: 1 }, b: 2 } as never))).toStrictEqual({
+      await xpect.outputs(Test, { objectField: { a: 1 }, b: 2 } as never, {
         objectField: { a: 1 },
       });
     });
 
     it('rejects everything else', async () => {
-      const testValues: unknown[] = [
-        { objectField: 'abc' },
-        { objectField: false },
-        { objectField: [] },
-        { objectField: 0 },
-        { objectField: null },
-        {},
-      ];
-
-      for (const testValue of testValues) {
-        expect(await input(Test, testValue)).toStrictEqual(
-          Result.err('objectField must be an object'),
-        );
-      }
+      await xpect.inputRejects(Test, {
+        error: 'objectField must be an object',
+        values: [
+          { objectField: 'abc' },
+          { objectField: false },
+          { objectField: [] },
+          { objectField: 0 },
+          { objectField: null },
+          {},
+        ],
+      });
     });
   });
 
@@ -50,21 +42,15 @@ describe('IsObject', () => {
         objectField!: Record<string, unknown>;
       }
 
-      expect(await input(Test, { objectField: { a: 1, b: 2, c: 3 } })).toStrictEqual(
-        Result.ok(make(Test, { objectField: { a: 1, b: 2, c: 3 } })),
-      );
-      expect(await input(Test, { objectField: { a: 1 } })).toStrictEqual(
-        Result.err('objectField must have at least 3 properties'),
-      );
-      expect(await input(Test, { objectField: false })).toStrictEqual(
-        Result.err('objectField must be an object'),
-      );
-      expect(await input(Test, { objectField: undefined })).toStrictEqual(
-        Result.err('objectField must be an object'),
-      );
-      expect(await input(Test, { objectField: null })).toStrictEqual(
-        Result.err('objectField must be an object'),
-      );
+      await xpect.inputAccepts(Test, [{ objectField: { a: 1, b: 2, c: 3 } }]);
+      await xpect.inputRejects(Test, {
+        error: 'objectField must have at least 3 properties',
+        values: [{ objectField: { a: 1 } }],
+      });
+      await xpect.inputRejects(Test, {
+        error: 'objectField must be an object',
+        values: [{ objectField: false }, { objectField: undefined }, { objectField: null }],
+      });
     });
 
     it('checks maxProperties', async () => {
@@ -73,21 +59,15 @@ describe('IsObject', () => {
         objectField!: Record<string, unknown>;
       }
 
-      expect(await input(Test, { objectField: { a: 1 } })).toStrictEqual(
-        Result.ok(make(Test, { objectField: { a: 1 } })),
-      );
-      expect(await input(Test, { objectField: { a: 1, b: 2 } })).toStrictEqual(
-        Result.err('objectField must have at most 1 properties'),
-      );
-      expect(await input(Test, { objectField: false })).toStrictEqual(
-        Result.err('objectField must be an object'),
-      );
-      expect(await input(Test, { objectField: undefined })).toStrictEqual(
-        Result.err('objectField must be an object'),
-      );
-      expect(await input(Test, { objectField: null })).toStrictEqual(
-        Result.err('objectField must be an object'),
-      );
+      await xpect.inputAccepts(Test, [{ objectField: { a: 1 } }]);
+      await xpect.inputRejects(Test, {
+        error: 'objectField must have at most 1 properties',
+        values: [{ objectField: { a: 1, b: 2 } }],
+      });
+      await xpect.inputRejects(Test, {
+        error: 'objectField must be an object',
+        values: [{ objectField: false }, { objectField: undefined }, { objectField: null }],
+      });
     });
 
     it('works with minProperties && nullable', async () => {
@@ -96,15 +76,12 @@ describe('IsObject', () => {
         objectField!: Record<string, unknown> | null;
       }
 
-      expect(await input(Test, { objectField: { a: 1 } })).toStrictEqual(
-        Result.ok(make(Test, { objectField: { a: 1 } })),
-      );
-      expect(await input(Test, { objectField: undefined })).toStrictEqual(
-        Result.err('objectField must be an object'),
-      );
-      expect(await input(Test, { objectField: null })).toStrictEqual(
-        Result.ok(make(Test, { objectField: null })),
-      );
+      await xpect.inputAccepts(Test, [{ objectField: { a: 1 } }]);
+      await xpect.inputRejects(Test, {
+        error: 'objectField must be an object',
+        values: [{ objectField: undefined }],
+      });
+      await xpect.inputAccepts(Test, [{ objectField: null }]);
     });
 
     it('works with minProperties && optional', async () => {
@@ -113,15 +90,12 @@ describe('IsObject', () => {
         objectField?: Record<string, unknown>;
       }
 
-      expect(await input(Test, { objectField: { a: 1 } })).toStrictEqual(
-        Result.ok(make(Test, { objectField: { a: 1 } })),
-      );
-      expect(await input(Test, { objectField: undefined })).toStrictEqual(
-        Result.ok(make(Test, {})),
-      );
-      expect(await input(Test, { objectField: null })).toStrictEqual(
-        Result.err('objectField must be an object'),
-      );
+      await xpect.inputAccepts(Test, [{ objectField: { a: 1 } }]);
+      await xpect.inputTransforms(Test, { objectField: undefined }, {});
+      await xpect.inputRejects(Test, {
+        error: 'objectField must be an object',
+        values: [{ objectField: null }],
+      });
     });
 
     it('works with maxProperties && nullable', async () => {
@@ -130,15 +104,12 @@ describe('IsObject', () => {
         objectField!: Record<string, unknown> | null;
       }
 
-      expect(await input(Test, { objectField: { a: 1 } })).toStrictEqual(
-        Result.ok(make(Test, { objectField: { a: 1 } })),
-      );
-      expect(await input(Test, { objectField: undefined })).toStrictEqual(
-        Result.err('objectField must be an object'),
-      );
-      expect(await input(Test, { objectField: null })).toStrictEqual(
-        Result.ok(make(Test, { objectField: null })),
-      );
+      await xpect.inputAccepts(Test, [{ objectField: { a: 1 } }]);
+      await xpect.inputRejects(Test, {
+        error: 'objectField must be an object',
+        values: [{ objectField: undefined }],
+      });
+      await xpect.inputAccepts(Test, [{ objectField: null }]);
     });
 
     it('works with maxProperties && optional', async () => {
@@ -147,15 +118,12 @@ describe('IsObject', () => {
         objectField?: Record<string, unknown>;
       }
 
-      expect(await input(Test, { objectField: { a: 1 } })).toStrictEqual(
-        Result.ok(make(Test, { objectField: { a: 1 } })),
-      );
-      expect(await input(Test, { objectField: undefined })).toStrictEqual(
-        Result.ok(make(Test, {})),
-      );
-      expect(await input(Test, { objectField: null })).toStrictEqual(
-        Result.err('objectField must be an object'),
-      );
+      await xpect.inputAccepts(Test, [{ objectField: { a: 1 } }]);
+      await xpect.inputTransforms(Test, { objectField: undefined }, {});
+      await xpect.inputRejects(Test, {
+        error: 'objectField must be an object',
+        values: [{ objectField: null }],
+      });
     });
   });
 
@@ -166,21 +134,17 @@ describe('IsObject', () => {
     }
 
     it('accepts object arrays', async () => {
-      expect(await input(Test, { objectField: [{ a: 1 }, { b: 2 }, { c: 3 }] })).toStrictEqual(
-        Result.ok(make(Test, { objectField: [{ a: 1 }, { b: 2 }, { c: 3 }] })),
-      );
-      expect(await input(Test, { objectField: [] })).toStrictEqual(
-        Result.ok(make(Test, { objectField: [] })),
-      );
+      await xpect.inputAccepts(Test, [
+        { objectField: [{ a: 1 }, { b: 2 }, { c: 3 }] },
+        { objectField: [] },
+      ]);
     });
 
     it('rejects everything else', async () => {
-      expect(await input(Test, { objectField: true })).toStrictEqual(
-        Result.err('each value in objectField must be an object'),
-      );
-      expect(await input(Test, { objectField: ['a', 'b', 'c'] })).toStrictEqual(
-        Result.err('each value in objectField must be an object'),
-      );
+      await xpect.inputRejects(Test, {
+        error: 'each value in objectField must be an object',
+        values: [{ objectField: true }, { objectField: ['a', 'b', 'c'] }],
+      });
     });
   });
 });

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, it } from 'vitest';
 
-import { generateSchemas, input, make, output, Result } from '../../tests/helpers';
+import * as xpect from '../../tests/helpers';
 import { IsBoolean } from '../nestjs-swagger-dto';
 
 describe('IsBoolean', () => {
@@ -11,7 +11,7 @@ describe('IsBoolean', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -25,36 +25,27 @@ describe('IsBoolean', () => {
     });
 
     it('accepts booleans', async () => {
-      expect(await input(Test, { booleanField: true })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: true })),
-      );
-      expect(await input(Test, { booleanField: false })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: false })),
-      );
+      await xpect.inputAccepts(Test, [{ booleanField: true }, { booleanField: false }]);
     });
 
     it('transforms to plain', async () => {
-      const dto = make(Test, { booleanField: true });
-      expect(output(dto)).toStrictEqual({ booleanField: true });
+      await xpect.outputs(Test, { booleanField: true }, { booleanField: true });
     });
 
     it('rejects everything else', async () => {
-      const testValues: unknown[] = [
-        { booleanField: 'true' },
-        { booleanField: 'false' },
-        { booleanField: 'abc' },
-        { booleanField: 0 },
-        { booleanField: [] },
-        { booleanField: {} },
-        { booleanField: null },
-        {},
-      ];
-
-      for (const testValue of testValues) {
-        expect(await input(Test, testValue)).toStrictEqual(
-          Result.err('booleanField must be a boolean value'),
-        );
-      }
+      await xpect.inputRejects(Test, {
+        error: 'booleanField must be a boolean value',
+        values: [
+          { booleanField: 'true' },
+          { booleanField: 'false' },
+          { booleanField: 'abc' },
+          { booleanField: 0 },
+          { booleanField: [] },
+          { booleanField: {} },
+          { booleanField: null },
+          {},
+        ],
+      });
     });
   });
 
@@ -65,7 +56,7 @@ describe('IsBoolean', () => {
     }
 
     it('generates correct schema', async () => {
-      expect(await generateSchemas([Test])).toStrictEqual({
+      await xpect.generatesSchema(Test, {
         Test: {
           type: 'object',
           properties: {
@@ -79,44 +70,35 @@ describe('IsBoolean', () => {
     });
 
     it('transforms to plain', async () => {
-      const dto = make(Test, { booleanField: true });
-      expect(output(dto)).toStrictEqual({ booleanField: 'true' });
+      await xpect.outputs(Test, { booleanField: true }, { booleanField: true });
     });
 
     it('accepts boolean strings and booleans', async () => {
-      expect(await input(Test, { booleanField: 'true' })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: true })),
-      );
-      expect(await input(Test, { booleanField: 'false' })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: false })),
-      );
-      expect(await input(Test, { booleanField: true })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: true })),
-      );
-      expect(await input(Test, { booleanField: false })).toStrictEqual(
-        Result.ok(make(Test, { booleanField: false })),
-      );
+      await xpect.inputTransforms(Test, xpect.fromQuery('booleanField=true'), {
+        booleanField: true,
+      });
+      await xpect.inputTransforms(Test, xpect.fromQuery('booleanField=false'), {
+        booleanField: false,
+      });
+      await xpect.inputAccepts(Test, [{ booleanField: true }, { booleanField: false }]);
     });
 
     it('rejects everything else', async () => {
-      const testValues: unknown[] = [
-        { booleanField: 'True' },
-        { booleanField: 'False' },
-        { booleanField: 'true ' },
-        { booleanField: ' false' },
-        { booleanField: 'abc' },
-        { booleanField: 0 },
-        { booleanField: [] },
-        { booleanField: {} },
-        { booleanField: null },
-        {},
-      ];
-
-      for (const testValue of testValues) {
-        expect(await input(Test, testValue)).toStrictEqual(
-          Result.err('booleanField must be a boolean value'),
-        );
-      }
+      await xpect.inputRejects(Test, {
+        error: 'booleanField must be a boolean value',
+        values: [
+          { booleanField: 'True' },
+          { booleanField: 'False' },
+          { booleanField: 'true ' },
+          { booleanField: ' false' },
+          { booleanField: 'abc' },
+          { booleanField: 0 },
+          { booleanField: [] },
+          { booleanField: {} },
+          { booleanField: null },
+          {},
+        ],
+      });
     });
   });
 
@@ -127,12 +109,11 @@ describe('IsBoolean', () => {
     }
 
     it('transforms to plain', async () => {
-      const dto = make(Test, {});
-      expect(output(dto)).toStrictEqual({});
+      await xpect.outputs(Test, {}, {});
     });
 
     it('accepts undefined value', async () => {
-      expect(await input(Test, {})).toStrictEqual(Result.ok(make(Test, {})));
+      await xpect.inputAccepts(Test, [{}]);
     });
   });
 });
